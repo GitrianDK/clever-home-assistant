@@ -6,6 +6,15 @@ En uofficiel Home Assistant-integration til Clever-ladebokse. Projektet er ikke
 leveret eller understøttet af Clever. Det læser ladeboksdata fra Clevers private,
 udokumenterede mobil-API og live sessionsdata fra Firebase Firestore.
 
+## Oprindelse og kreditering
+
+Dette repo følger fork-kæden fra [ham-der-udvikleren/clever-home-assistant](https://github.com/ham-der-udvikleren/clever-home-assistant),
+det oprindelige upstream-projekt af [@ham-der-udvikleren](https://github.com/ham-der-udvikleren),
+via [thedigitaljedi86/clever-home-assistant](https://github.com/thedigitaljedi86/clever-home-assistant),
+forken af [@thedigitaljedi86](https://github.com/thedigitaljedi86). Denne fork
+vedligeholdes af [@GitrianDK](https://github.com/GitrianDK) og indeholder de lokale
+read-only-, energi- og CI-ændringer beskrevet nedenfor.
+
 ## Funktioner
 
 Integrationen er **read-only**: den viser ladeboks-, lade- og energidata, men kan ikke
