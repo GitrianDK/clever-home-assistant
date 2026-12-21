@@ -99,6 +99,11 @@ class CleverSensor(CleverChargerEntity, SensorEntity):
 
 
 LIVE_STATUS_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
+    SensorEntityDescription(
+        key="live_data_updated_at",
+        translation_key="live_data_updated_at",
+        device_class=SensorDeviceClass.TIMESTAMP,
+    ),
     SensorEntityDescription(key="live_charging_status", translation_key="live_charging_status"),
     SensorEntityDescription(
         key="live_energy_delivered",
@@ -138,6 +143,8 @@ class CleverLiveStatusSensor(CleverLiveStatusEntity, SensorEntity):
         status = self.coordinator.data
         if status is None:
             return None
+        if self.entity_description.key == "live_data_updated_at":
+            return status.captured_at
         if self.entity_description.key == "live_charging_status":
             return status.cpms_charging_status
         if self.entity_description.key == "live_energy_delivered":

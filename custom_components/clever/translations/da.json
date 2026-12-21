@@ -42,6 +42,7 @@
       "model": { "name": "Model" },
       "phase_count": { "name": "Faseantal" },
       "ampere": { "name": "Ampere" },
+      "live_data_updated_at": { "name": "Live data opdateret" },
       "live_charging_status": { "name": "Opladningsstatus" },
       "live_energy_delivered": { "name": "Leveret energi" },
       "live_estimated_finish_time": { "name": "Estimeret sluttidspunkt" },
@@ -53,7 +54,8 @@
     "binary_sensor": {
       "online": { "name": "Online" },
       "is_charging": { "name": "Oplader" },
-      "live_stop_requested": { "name": "Stop anmodet" }
+      "live_stop_requested": { "name": "Stop anmodet" },
+      "home_session": { "name": "Session på hjemmelader" }
     },
     "select": {
       "smart_charging": {

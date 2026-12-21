@@ -96,3 +96,19 @@ async def test_control_select_is_absent_by_default(hass, setup_integration):
 async def test_control_select_requires_explicit_opt_in(hass, setup_integration):
     entry = await setup_integration({CONF_CHARGING_CONTROL: True})
     assert entity_id(hass, "select", "CB1_1_smart_charging") is not None
+
+
+@pytest.mark.asyncio
+async def test_live_session_exposes_home_location_and_freshness(
+    hass, api, setup_integration, refresh_live
+):
+    entry = await setup_integration()
+    home = entity_id(hass, "binary_sensor", "clever_live_status_home_session")
+    updated = entity_id(hass, "sensor", "clever_live_status_live_data_updated_at")
+
+    assert hass.states.get(home).state == "on"
+    assert hass.states.get(updated).state != "unknown"
+
+    api["state"]["live"] = transactions(charge_point="PUBLIC-CP")
+    await refresh_live(entry)
+    assert hass.states.get(home).state == "off"

@@ -44,7 +44,9 @@ Clever-konto.
 | `sensor.live_session_started_at` | Tidspunkt, hvor sessionen startede |
 | `sensor.live_status_message` | Statusbeskeden fra Clever-appen |
 | `binary_sensor.is_charging` | Om bilen lader lige nu |
+| `binary_sensor.home_session` | Om den aktuelle Clever-session er på en af kontoens egne ladebokse |
 | `binary_sensor.live_stop_requested` | Om et stop er anmodet for den aktuelle session |
+| `sensor.live_data_updated_at` | Tidspunktet for seneste vellykkede live-opdatering |
 | `sensor.energy_total` | Akkumuleret energi på kontoens egne ladebokse |
 | `sensor.energy_away` | Akkumuleret energi på andre ladepunkter med samme Clever-konto |
 
