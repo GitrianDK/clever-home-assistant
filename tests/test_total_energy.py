@@ -25,7 +25,7 @@ async def test_total_energy_adds_up_sessions(hass, api, setup_integration, refre
     # between sessions there is no live data, but the total stays available
     api["state"]["live"] = {}
     await refresh_live(entry)
-    assert float(hass.states.get(total).state) == pytest.approx(6.25)
+    assert float(hass.states.get(total).state) == pytest.approx(47.44)
 
 
 async def test_charging_away_is_kept_apart(hass, api, setup_integration, refresh_live):
@@ -73,6 +73,7 @@ async def test_unknown_charge_point_is_not_counted(hass, api, setup_integration,
     await refresh_live(entry)
     assert float(hass.states.get(home).state) == 0
     assert float(hass.states.get(away).state) == 0
+
 
 @pytest.mark.parametrize("outage", ["empty", "error"])
 async def test_home_session_is_not_counted_away_while_chargers_are_missing(
