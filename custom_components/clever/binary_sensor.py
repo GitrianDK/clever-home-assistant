@@ -70,7 +70,7 @@ class CleverIsChargingSensor(CleverLiveStatusEntity, BinarySensorEntity):
 
 
 class CleverHomeSessionSensor(CleverLiveStatusEntity, BinarySensorEntity):
-    """Whether the current Clever transaction belongs to one of this account's chargers."""
+    """Whether an active Clever transaction belongs to one of this account's chargers."""
 
     _attr_translation_key = "home_session"
 
@@ -87,10 +87,13 @@ class CleverHomeSessionSensor(CleverLiveStatusEntity, BinarySensorEntity):
         status = self.coordinator.data
         if (
             status is None
+            or status.is_session_active is None
             or not status.charge_point_id
             or not self._main_coordinator.last_update_success
         ):
             return None
+        if not status.is_session_active:
+            return False
         return any(
             charger.charge_box_id == status.charge_point_id
             for charger in self._main_coordinator.data.values()

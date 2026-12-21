@@ -145,6 +145,13 @@ class LiveChargingStatus:
         return self.cpms_charging_status == _STATUS_CHARGING
 
     @property
+    def is_session_active(self) -> bool | None:
+        """Whether the latest transaction has not reached its terminal state."""
+        if self.cpms_charging_status is None:
+            return None
+        return self.cpms_charging_status != "Completed"
+
+    @property
     def smart_charging_disabled(self) -> bool:
         """Whether smart charging is currently boosted/disabled, per Firestore's own
         plan (the REST API's strategySettings.disabled field does NOT reflect this)."""

@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData
 from homeassistant.util import dt as dt_util
@@ -32,6 +33,7 @@ SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
         key="last_seen",
         translation_key="last_seen",
         device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorEntityDescription(key="model", translation_key="model"),
     SensorEntityDescription(key="phase_count", translation_key="phase_count"),
@@ -82,6 +84,15 @@ class CleverSensor(CleverChargerEntity, SensorEntity):
         self._attr_unique_id = f"{charger_unique_id}_{description.key}"
 
     @property
+    def device_info(self) -> DeviceInfo | None:
+        # A timestamp that changes with every charger poll adds noise to the
+        # charger's device activity. Keep it available as an entity, but do not
+        # associate it with the charger device.
+        if self.entity_description.key == "last_seen":
+            return None
+        return super().device_info
+
+    @property
     def native_value(self) -> str | int | datetime | None:
         charger: CleverCharger = self._charger
         key = self.entity_description.key
@@ -103,6 +114,7 @@ LIVE_STATUS_SENSOR_DESCRIPTIONS: tuple[SensorEntityDescription, ...] = (
         key="live_data_updated_at",
         translation_key="live_data_updated_at",
         device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     SensorEntityDescription(key="live_charging_status", translation_key="live_charging_status"),
     SensorEntityDescription(
@@ -137,6 +149,15 @@ class CleverLiveStatusSensor(CleverLiveStatusEntity, SensorEntity):
         super().__init__(coordinator, main_coordinator)
         self.entity_description = description
         self._attr_unique_id = f"clever_live_status_{description.key}"
+
+    @property
+    def device_info(self) -> DeviceInfo | None:
+        # The freshness timestamp changes on each 10-second poll. Keep it
+        # available for automations without adding those poll updates to the
+        # home charger's device activity.
+        if self.entity_description.key == "live_data_updated_at":
+            return None
+        return super().device_info
 
     @property
     def native_value(self) -> str | float | datetime | None:
