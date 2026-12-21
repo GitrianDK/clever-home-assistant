@@ -223,14 +223,12 @@ class CleverEnergyTotalSensor(CleverLiveStatusEntity, RestoreSensor):
         # the live "energy delivered" follows whatever session is newest, home or away
         return {"last_session_kwh": round(self._total.session_kwh, 3)}
 
-    def _is_home(self, charge_point_id: str | None) -> bool:
-        """Whether a session is on one of the account's own chargers."""
-        if charge_point_id is None:
-            return True  # nothing to tell from; older data always had it
-        return any(
-            charger.charge_box_id == charge_point_id
-            for charger in self._main_coordinator.data.values()
-        )
+    def _location(self, charge_point_id: str | None) -> bool | None:
+        """Return home/away, or None when Clever did not identify the charge point."""
+        if not charge_point_id:
+            return None
+        known = {charger.charge_box_id for charger in self._main_coordinator.data.values()}
+        return charge_point_id in known
 
     @property
     def extra_restore_state_data(self) -> _EnergyTotalStoredData:
@@ -257,15 +255,24 @@ class CleverEnergyTotalSensor(CleverLiveStatusEntity, RestoreSensor):
             # without the list of our own chargers a home session would look like
             # one away from home and be counted twice, so wait for the list
             return
-        ours = self._is_home(status.charge_point_id) != self._away
-        session = status.session_id or (
-            status.session_started_at.isoformat() if status.session_started_at else None
-        )
+        records = status.session_energy_records or []
+        if not records and status.session_id and status.total_kwh_delivered is not None:
+            from .live_status import SessionEnergy
+            records = [SessionEnergy(status.session_id, status.charge_point_id, status.total_kwh_delivered)]
+
         if not self._restored:
-            # first run: don't count a session that may have ended long ago
-            if ours:
-                self._total.start_from(session, status.total_kwh_delivered)
+            # Baseline sessions already present at first setup. Restored ledgers retain
+            # their high-water marks and reconcile every session visible after downtime.
+            for record in records:
+                location = self._location(record.charge_point_id)
+                if location is not None and (location != self._away):
+                    self._total.start_from(record.session_id, record.total_kwh)
             self._restored = True
             return
-        if ours:
-            self._total.update(session, status.total_kwh_delivered)
+
+        for record in records:
+            location = self._location(record.charge_point_id)
+            # Unknown charge points are held out of both totals until their identity
+            # can be established; missing IDs are never assumed to be home or away.
+            if location is not None and (location != self._away):
+                self._total.update(record.session_id, record.total_kwh)
