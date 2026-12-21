@@ -43,23 +43,6 @@
       "online": { "name": "Online" },
       "is_charging": { "name": "Oplader" },
       "live_stop_requested": { "name": "Stop anmodet" }
-    },
-    "number": {
-      "power_required": { "name": "Ønsket energi" }
-    },
-    "time": {
-      "departure_time": { "name": "Afgangstidspunkt" }
-    },
-    "select": {
-      "smart_charging": {
-        "name": "Smart opladning",
-        "state": {
-          "enable": "Aktivér",
-          "disable_1h": "Deaktiver 1 time",
-          "disable_3h": "Deaktiver 3 timer",
-          "disable_until_charged": "Deaktiver indtil fuldt opladet"
-        }
-      }
     }
   }
 }
