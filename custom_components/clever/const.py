@@ -3,6 +3,7 @@ from datetime import timedelta
 
 DOMAIN = "clever"
 CONF_REFRESH_TOKEN = "refresh_token"
+CONF_CHARGING_CONTROL = "charging_control_enabled"
 
 # --- Live charging status (direct from Firebase Firestore) ---
 # Clever's REST API has no live-session equivalent, but the app's live data lives in
@@ -67,10 +68,8 @@ DEPARTURE_TIME_STEP_MINUTES = 5
 SMART_CHARGING_ENABLE = "enable"
 SMART_CHARGING_DISABLE_1H = "disable_1h"
 SMART_CHARGING_DISABLE_3H = "disable_3h"
-SMART_CHARGING_DISABLE_UNTIL_CHARGED = "disable_until_charged"
 SMART_CHARGING_OPTIONS = [
     SMART_CHARGING_ENABLE,
     SMART_CHARGING_DISABLE_1H,
     SMART_CHARGING_DISABLE_3H,
-    SMART_CHARGING_DISABLE_UNTIL_CHARGED,
 ]

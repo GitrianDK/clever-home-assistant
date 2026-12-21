@@ -1,6 +1,8 @@
-# Read-only fork
+# Default read-only permissions
 
-Only sensor and binary sensor platforms are loaded. The Clever backend client permits GET requests to installations and charging profiles only. Firebase authentication and token refresh still use POST; Firestore live data is read using GET.
+Read-only is enabled by default and creates no smart-charging control entity. The Clever backend client permits GET requests to installations and charging profiles. Firebase authentication and token refresh still use POST; Firestore live data is read using GET.
+
+Charging control is an explicit integration option. When enabled, the client permits only timed smart-charging overrides for 60 or 180 minutes and the command to re-enable smart charging. It does not permit indefinite boost, departure-time changes, requested-energy changes, or any other backend writes. The select exposes only these three approved actions. The option never triggers commands on its own.
 
 This is an application-level restriction, not a server-side read-only credential. Protect the Home Assistant configuration and backups containing the refresh token. Do not export credentials to GitHub.
 

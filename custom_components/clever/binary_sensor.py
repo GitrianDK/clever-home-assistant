@@ -28,6 +28,7 @@ async def async_setup_entry(
         async_add_entities(
             [
                 CleverIsChargingSensor(live_status_coordinator, coordinator),
+                CleverHomeSessionSensor(live_status_coordinator, coordinator),
                 CleverStopRequestedSensor(live_status_coordinator, coordinator),
             ]
         )
@@ -66,6 +67,34 @@ class CleverIsChargingSensor(CleverLiveStatusEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         status = self.coordinator.data
         return status.is_charging if status is not None else None
+
+
+class CleverHomeSessionSensor(CleverLiveStatusEntity, BinarySensorEntity):
+    """Whether the current Clever transaction belongs to one of this account's chargers."""
+
+    _attr_translation_key = "home_session"
+
+    def __init__(
+        self,
+        coordinator: CleverLiveStatusCoordinator,
+        main_coordinator: CleverDataUpdateCoordinator,
+    ) -> None:
+        super().__init__(coordinator, main_coordinator)
+        self._attr_unique_id = "clever_live_status_home_session"
+
+    @property
+    def is_on(self) -> bool | None:
+        status = self.coordinator.data
+        if (
+            status is None
+            or not status.charge_point_id
+            or not self._main_coordinator.last_update_success
+        ):
+            return None
+        return any(
+            charger.charge_box_id == status.charge_point_id
+            for charger in self._main_coordinator.data.values()
+        )
 
 
 class CleverStopRequestedSensor(CleverLiveStatusEntity, BinarySensorEntity):

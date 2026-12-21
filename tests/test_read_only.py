@@ -18,7 +18,7 @@ async def test_backend_guard(method, path):
     session = MagicMock()
     client = CleverApiClient(session)
     client.async_ensure_token = AsyncMock()
-    with pytest.raises(CleverApiError, match="Read-only"):
+    with pytest.raises(CleverApiError, match="permissions"):
         await client._async_request(method, path)
     client.async_ensure_token.assert_not_awaited()
     session.request.assert_not_called()

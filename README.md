@@ -17,11 +17,12 @@ read-only-, energi- og CI-ændringer beskrevet nedenfor.
 
 ## Funktioner
 
-Integrationen er **read-only**: den viser ladeboks-, lade- og energidata, men kan ikke
-starte eller stoppe opladning eller ændre Clevers indstillinger. Clever-login og
-fornyelse af Firebase-token bruger POST; datahentning bruger GET. En lokal kontrol
-afviser andre backend-kald. Se [READ_ONLY.md](READ_ONLY.md) for begrænsninger og
-detaljer om energisummer.
+Integrationen starter som **read-only**. Den viser ladeboks-, lade- og energidata,
+og opretter ingen styringsentiteter. Under integrationens indstillinger kan
+opladningsstyring aktiveres særskilt. Kun da oprettes vælgeren til genaktivering af
+intelligent opladning eller midlertidig deaktivering i 1 eller 3 timer. Alle øvrige
+skrivekald afvises af API-klienten i begge tilstande. Se [READ_ONLY.md](READ_ONLY.md)
+for begrænsninger og detaljer om energisummer.
 
 Ladeboksoplysninger opdateres cirka hvert minut. Live ladestatus og sessioner hentes
 cirka hvert 10. sekund. Entiteterne kræver ingen ekstra opsætning ud over din
@@ -29,16 +30,29 @@ Clever-konto.
 
 ## Entiteter
 
-Hver ladeboks får egne statusentiteter. Live- og energientiteter vises for Clever-
-kontoen og knyttes til en ladeboks, når live data identificerer den.
-
-| Platform | Entiteter |
+| Entitet | Beskrivelse |
 |---|---|
-| Sensor | Status, Sidst set, Model, Faseantal, Ampere |
-| Binary sensor | Online |
-| Live sensor | Opladningsstatus, Leveret energi, Estimeret sluttidspunkt, Session startet, Statusbesked |
-| Live binary sensor | Oplader, Stop anmodet |
-| Energisensor | Energi i alt på kontoens egne ladebokse; Energi ladet ude på andre ladepunkter med samme Clever-konto |
+| `sensor.status` | Ladeboksens driftsstatus |
+| `sensor.last_seen` | Seneste kontakt fra ladeboksen |
+| `sensor.model` | Ladeboksens model |
+| `sensor.phase_count` | Antal faser |
+| `sensor.ampere` | Ladeboksens strømstyrke |
+| `binary_sensor.online` | Om ladeboksen er online |
+| `sensor.live_charging_status` | Rå ladestatus for den aktuelle session |
+| `sensor.live_energy_delivered` | Energi leveret i den aktuelle session |
+| `sensor.live_estimated_finish_time` | Estimeret sluttidspunkt |
+| `sensor.live_session_started_at` | Tidspunkt, hvor sessionen startede |
+| `sensor.live_status_message` | Statusbeskeden fra Clever-appen |
+| `binary_sensor.is_charging` | Om bilen lader lige nu |
+| `binary_sensor.home_session` | Om den aktuelle Clever-session er på en af kontoens egne ladebokse |
+| `binary_sensor.live_stop_requested` | Om et stop er anmodet for den aktuelle session |
+| `sensor.live_data_updated_at` | Tidspunktet for seneste vellykkede live-opdatering |
+| `sensor.energy_total` | Akkumuleret energi på kontoens egne ladebokse |
+| `sensor.energy_away` | Akkumuleret energi på andre ladepunkter med samme Clever-konto |
+
+Ved aktivt tilvalg af opladningsstyring tilføjes `select.smart_charging` med valgene
+**Aktivér**, **Deaktivér i 1 time** og **Deaktivér i 3 timer**. Der findes ingen
+funktion til at deaktivere intelligent opladning indtil bilen er fuldt opladet.
 
 Energientiteterne kan bruges i Home Assistants Energi-panel. Summerne gemmes ved
 genstart og tæller sessioner, som fortsat findes i Clevers `active-transactions`
@@ -48,9 +62,9 @@ Summerne er ikke afregningsdata.
 
 ## Installation med HACS
 
-Repoet installeres som et brugerdefineret integrationsrepo i HACS:
+Repoet kan tilføjes i HACS som et brugerdefineret integrationsrepo:
 
-1. Åbn HACS, klik på menuen med tre prikker, og vælg **Custom repositories**.
+1. Åbn HACS og vælg **Custom repositories** i menuen.
 2. Tilføj `https://github.com/GitrianDK/clever-home-assistant` med typen **Integration**.
 3. Hent Clever-integrationen, og genstart Home Assistant.
 4. Gå til **Indstillinger → Enheder og tjenester → Tilføj integration**, søg efter
@@ -67,7 +81,7 @@ tjenester**.
 ## Vigtige begrænsninger
 
 - API’et er privat og udokumenteret og kan ændres uden varsel.
-- Read-only-kontrollen ligger i integrationen; Clever-kontoen bruger ikke en særskilt
+- Kontrollen ligger i integrationen; Clever-kontoen bruger ikke en særskilt
   read-only-token. Beskyt Home Assistant-konfigurationen og dens sikkerhedskopier.
 - Live sessioner er kun tilgængelige, mens Clever returnerer dem i Firestore-samlingen.
 - Integrationens funktioner er kun afprøvet med en P40-ladeboks.

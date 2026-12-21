@@ -10,10 +10,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
+    CONF_CHARGING_CONTROL,
     DOMAIN,
     SMART_CHARGING_DISABLE_1H,
     SMART_CHARGING_DISABLE_3H,
-    SMART_CHARGING_DISABLE_UNTIL_CHARGED,
     SMART_CHARGING_ENABLE,
     SMART_CHARGING_OPTIONS,
 )
@@ -36,6 +36,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up the Clever smart-charging select entity."""
+    if not entry.options.get(CONF_CHARGING_CONTROL, False):
+        return
     coordinator: CleverDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     live_status_coordinator: CleverLiveStatusCoordinator | None = hass.data[DOMAIN].get(
         f"{entry.entry_id}_live"
@@ -94,7 +96,9 @@ class CleverSmartChargingSelect(CleverChargerEntity, SelectEntity, RestoreEntity
         if not live_status.smart_charging_disabled:
             return SMART_CHARGING_ENABLE
         if live_status.schedule_sub_strategy == "Session":
-            return SMART_CHARGING_DISABLE_UNTIL_CHARGED
+            # Clever reports an unbounded override; this is deliberately not exposed
+            # as a user-selectable control because its duration cannot be guaranteed.
+            return self._current_option
         if live_status.schedule_sub_strategy == "Timebox":
             duration = live_status.boost_duration_minutes
             if duration is not None:
@@ -102,9 +106,9 @@ class CleverSmartChargingSelect(CleverChargerEntity, SelectEntity, RestoreEntity
             if self._current_option in _TIMEBOX_MINUTES:
                 return self._current_option
             return SMART_CHARGING_DISABLE_1H
-        # Disabled, but not by a strategy we recognize - "until charged" is the only
-        # indefinite option, so it's the closest honest guess.
-        return SMART_CHARGING_DISABLE_UNTIL_CHARGED
+        # Do not present an unapproved or indefinite Clever state as an available
+        # control option. Keep the last known state from an approved command.
+        return self._current_option
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -125,8 +129,6 @@ class CleverSmartChargingSelect(CleverChargerEntity, SelectEntity, RestoreEntity
         with command_errors("change smart charging"):
             if option == SMART_CHARGING_ENABLE:
                 await client.async_unboost(charge_box_id, connector_id)
-            elif option == SMART_CHARGING_DISABLE_UNTIL_CHARGED:
-                await client.async_boost(charge_box_id, connector_id)
             elif option in _TIMEBOX_MINUTES:
                 await client.async_timebox_boost(
                     charge_box_id, connector_id, _TIMEBOX_MINUTES[option]

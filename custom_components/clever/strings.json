@@ -1,4 +1,15 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Charging control",
+        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command.",
+        "data": {
+          "charging_control_enabled": "Enable charging control"
+        }
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
@@ -31,6 +42,7 @@
       "model": { "name": "Model" },
       "phase_count": { "name": "Phase count" },
       "ampere": { "name": "Ampere" },
+      "live_data_updated_at": { "name": "Live data updated at" },
       "live_charging_status": { "name": "Charging status" },
       "live_energy_delivered": { "name": "Energy delivered" },
       "live_estimated_finish_time": { "name": "Estimated finish time" },
@@ -42,7 +54,18 @@
     "binary_sensor": {
       "online": { "name": "Online" },
       "is_charging": { "name": "Is charging" },
-      "live_stop_requested": { "name": "Stop requested" }
+      "live_stop_requested": { "name": "Stop requested" },
+      "home_session": { "name": "Home charger session" }
+    },
+    "select": {
+      "smart_charging": {
+        "name": "Smart charging",
+        "state": {
+          "enable": "Enabled",
+          "disable_1h": "Disabled for 1 hour",
+          "disable_3h": "Disabled for 3 hours"
+        }
+      }
     }
   }
 }
