@@ -55,7 +55,7 @@
       "online": { "name": "Online" },
       "is_charging": { "name": "Is charging" },
       "live_stop_requested": { "name": "Stop requested" },
-      "home_session": { "name": "Home charger session" }
+      "home_session": { "name": "Active home charger session" }
     },
     "select": {
       "smart_charging": {

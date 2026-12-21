@@ -55,7 +55,7 @@
       "online": { "name": "Online" },
       "is_charging": { "name": "Oplader" },
       "live_stop_requested": { "name": "Stop anmodet" },
-      "home_session": { "name": "Session på hjemmelader" }
+      "home_session": { "name": "Aktiv session på hjemmelader" }
     },
     "select": {
       "smart_charging": {
