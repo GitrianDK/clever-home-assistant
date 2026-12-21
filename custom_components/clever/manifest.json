@@ -3,6 +3,7 @@
   "name": "Clever",
   "codeowners": ["@ham-der-udvikleren"],
   "config_flow": true,
+  "categories": ["energy.ev_charging"],
   "documentation": "https://github.com/GitrianDK/clever-home-assistant",
   "integration_type": "hub",
   "iot_class": "cloud_polling",

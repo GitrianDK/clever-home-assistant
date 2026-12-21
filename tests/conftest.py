@@ -2,11 +2,18 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import habluetooth.util
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.clever.const import DOMAIN
 from custom_components.clever.models import CleverCharger
+
+# pytest-homeassistant 2026.12.3 still patches the old name in its Bluetooth
+# fixture. habluetooth renamed it to recover_adapter_with_result, so retain the
+# compatibility alias until the test plugin is updated.
+if not hasattr(habluetooth.util, "recover_adapter"):
+    habluetooth.util.recover_adapter = habluetooth.util.recover_adapter_with_result
 
 CHARGE_BOX = "CB1"
 INSTALLATION = {
