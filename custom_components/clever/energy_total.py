@@ -48,6 +48,6 @@ class EnergyTotal:
                      session=data.get("session"),
                      session_kwh=float(data.get("session_kwh") or 0.0),
                      sessions={str(key): float(value) for key, value in sessions.items()})
-        if not result.sessions and result.session is not None:
+        if "sessions" not in data and result.session is not None:
             result.sessions[result.session] = result.session_kwh
         return result
