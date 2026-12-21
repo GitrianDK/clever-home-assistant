@@ -268,12 +268,12 @@ class CleverEnergyTotalSensor(CleverLiveStatusEntity, RestoreSensor):
             records = [SessionEnergy(status.session_id, status.charge_point_id, status.total_kwh_delivered)]
 
         if not self._restored:
-            # Baseline sessions already present at first setup. Restored ledgers retain
-            # their high-water marks and reconcile every session visible after downtime.
+            # On first setup, count all sessions still retained by Firestore once.
+            # Restored ledgers already have high-water marks and reconcile new growth.
             for record in records:
                 location = self._location(record.charge_point_id)
                 if location is not None and (location != self._away):
-                    self._total.start_from(record.session_id, record.total_kwh)
+                    self._total.update(record.session_id, record.total_kwh)
             self._restored = True
             return
 
