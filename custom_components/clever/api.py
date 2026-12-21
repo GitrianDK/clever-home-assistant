@@ -102,6 +102,13 @@ class CleverApiClient:
         async with self._token_lock:
             await self._async_refresh_token_unlocked()
 
+    async def _async_refresh_token_if_unchanged(self, rejected_token: str | None) -> None:
+        """Avoid repeated refreshes when concurrent requests reject the same token."""
+        async with self._token_lock:
+            if self._id_token != rejected_token:
+                return
+            await self._async_refresh_token_unlocked()
+
     async def _async_refresh_token_unlocked(self) -> None:
         if not self._refresh_token:
             raise CleverAuthError("No refresh token available; login required")
@@ -154,12 +161,13 @@ class CleverApiClient:
         await self.async_ensure_token()
         url = f"{API_BASE_URL}{path}"
         try:
+            request_token = self._id_token
             async with self._session.request(
                 method, url, headers=self._api_headers(), **kwargs
             ) as resp:
                 _LOGGER.debug("%s %s -> %s", method, path, resp.status)
                 if resp.status == 401 and retry_on_auth_error:
-                    await self._async_refresh_token()
+                    await self._async_refresh_token_if_unchanged(request_token)
                     return await self._async_request(
                         method, path, retry_on_auth_error=False, **kwargs
                     )
@@ -218,20 +226,30 @@ class CleverApiClient:
         url = f"{FIRESTORE_BASE_URL}/{FIRESTORE_ROOT_COLLECTION}/{uid}/active-transactions"
 
         async def _fetch() -> dict[str, Any]:
-            headers = {"Authorization": f"Bearer {self._id_token}"}
-            async with self._session.get(url, headers=headers) as resp:
-                if resp.status == 401:
-                    # Token expired between ensure_token and now - refresh once and retry.
-                    await self._async_refresh_token()
-                    retry_headers = {"Authorization": f"Bearer {self._id_token}"}
-                    async with self._session.get(url, headers=retry_headers) as retry:
-                        if retry.status != 200:
-                            raise CleverApiError(f"Firestore returned {retry.status}")
-                        return await retry.json(content_type=None)
-                if resp.status != 200:
-                    raise CleverApiError(f"Firestore returned {resp.status}")
-                return await resp.json(content_type=None)
-
+            documents: list[dict[str, Any]] = []
+            page_token: str | None = None
+            while True:
+                params: dict[str, Any] = {"pageSize": 1000}
+                if page_token:
+                    params["pageToken"] = page_token
+                request_token = self._id_token
+                headers = {"Authorization": f"Bearer {request_token}"}
+                async with self._session.get(url, headers=headers, params=params) as resp:
+                    if resp.status == 401:
+                        await self._async_refresh_token_if_unchanged(request_token)
+                        retry_headers = {"Authorization": f"Bearer {self._id_token}"}
+                        async with self._session.get(url, headers=retry_headers, params=params) as retry:
+                            if retry.status != 200:
+                                raise CleverApiError(f"Firestore returned {retry.status}")
+                            page = await retry.json(content_type=None)
+                    else:
+                        if resp.status != 200:
+                            raise CleverApiError(f"Firestore returned {resp.status}")
+                        page = await resp.json(content_type=None)
+                documents.extend(page.get("documents") or [])
+                page_token = page.get("nextPageToken")
+                if not page_token:
+                    return {"documents": documents}
         try:
             return await _fetch()
         except aiohttp.ClientError as err:
