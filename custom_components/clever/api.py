@@ -6,6 +6,7 @@ import base64
 import binascii
 import json
 import logging
+import re
 import time
 from typing import Any
 
@@ -41,12 +42,15 @@ class CleverApiClient:
         self,
         session: aiohttp.ClientSession,
         refresh_token: str | None = None,
+        *,
+        allow_charging_control: bool = False,
     ) -> None:
         self._session = session
         self._refresh_token = refresh_token
         self._id_token: str | None = None
         self._expires_at: float = 0.0
         self._token_lock = asyncio.Lock()
+        self._allow_charging_control = allow_charging_control
 
     @property
     def refresh_token(self) -> str | None:
@@ -156,8 +160,23 @@ class CleverApiClient:
     async def _async_request(
         self, method: str, path: str, retry_on_auth_error: bool = True, **kwargs: Any
     ) -> Any:
-        if method != "GET" or path not in {"/installations", "/chargingprofiles"}:
-            raise CleverApiError("Read-only integration: backend request blocked")
+        read_allowed = method == "GET" and path in {
+            "/installations",
+            "/chargingprofiles",
+        }
+        control_allowed = (
+            self._allow_charging_control
+            and method == "POST"
+            and re.fullmatch(
+                r"/smartcharging/chargePoints/[^/]+/connectors/[^/]+/(timebox-boost|unboost)",
+                path,
+            )
+            is not None
+        )
+        if not (read_allowed or control_allowed):
+            raise CleverApiError(
+                "Backend request blocked by Clever integration permissions"
+            )
         await self.async_ensure_token()
         url = f"{API_BASE_URL}{path}"
         try:
@@ -192,6 +211,27 @@ class CleverApiClient:
         """Fetch all charging profiles for this account."""
         data = await self._async_request("GET", "/chargingprofiles")
         return [ChargingProfile.from_api(item) for item in (data or {}).get("data", [])]
+
+    async def async_timebox_boost(
+        self, charge_box_id: str, connector_id: int, duration_minutes: int
+    ) -> Any:
+        """Temporarily disable smart charging for an approved duration only."""
+        if duration_minutes not in {60, 180}:
+            raise CleverApiError(
+                "Only 60-minute and 180-minute charging overrides are allowed"
+            )
+        return await self._async_request(
+            "POST",
+            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/timebox-boost",
+            params={"durationInMinutes": duration_minutes},
+        )
+
+    async def async_unboost(self, charge_box_id: str, connector_id: int) -> Any:
+        """Re-enable Clever smart charging."""
+        return await self._async_request(
+            "POST",
+            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/unboost",
+        )
 
     def _firebase_uid(self) -> str | None:
         """Decode the Firebase user id from the current ID token (a JWT).

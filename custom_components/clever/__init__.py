@@ -7,12 +7,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CleverApiClient
-from .const import CONF_REFRESH_TOKEN, DOMAIN
+from .const import CONF_CHARGING_CONTROL, CONF_REFRESH_TOKEN, DOMAIN
 from .coordinator import CleverDataUpdateCoordinator
 from .live_status_coordinator import CleverLiveStatusCoordinator
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
+    Platform.SELECT,
     Platform.SENSOR,
 ]
 
@@ -20,7 +21,12 @@ PLATFORMS: list[Platform] = [
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Clever from a config entry."""
     session = async_get_clientsession(hass)
-    client = CleverApiClient(session, refresh_token=entry.data[CONF_REFRESH_TOKEN])
+    charging_control_enabled = entry.options.get(CONF_CHARGING_CONTROL, False)
+    client = CleverApiClient(
+        session,
+        refresh_token=entry.data[CONF_REFRESH_TOKEN],
+        allow_charging_control=charging_control_enabled,
+    )
 
     coordinator = CleverDataUpdateCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()

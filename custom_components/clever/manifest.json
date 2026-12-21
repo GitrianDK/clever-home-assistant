@@ -2,12 +2,13 @@
   "domain": "clever",
   "name": "Clever",
   "categories": ["energy.ev_charging"],
-  "codeowners": ["@ham-der-udvikleren"],
+  "codeowners": ["@GitrianDK"],
+  "codeowners": ["@GitrianDK"],
   "config_flow": true,
   "documentation": "https://github.com/GitrianDK/clever-home-assistant",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/GitrianDK/clever-home-assistant/issues",
   "requirements": [],
-  "version": "1.2.3"
+  "version": "1.4.0"
 }

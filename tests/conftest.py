@@ -60,8 +60,12 @@ def api(enable_custom_integrations):
 @pytest.fixture
 def setup_integration(hass, api):
     """Set up the integration; returns the config entry."""
-    async def _setup():
-        entry = MockConfigEntry(domain=DOMAIN, data={"email": "a@b.dk", "refresh_token": "t"})
+    async def _setup(options=None):
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={"email": "a@b.dk", "refresh_token": "t"},
+            options=options or {},
+        )
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

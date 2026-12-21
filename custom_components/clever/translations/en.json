@@ -1,4 +1,15 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Charging control",
+        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command.",
+        "data": {
+          "charging_control_enabled": "Enable charging control"
+        }
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
@@ -44,20 +55,13 @@
       "is_charging": { "name": "Is charging" },
       "live_stop_requested": { "name": "Stop requested" }
     },
-    "number": {
-      "power_required": { "name": "Power required" }
-    },
-    "time": {
-      "departure_time": { "name": "Departure time" }
-    },
     "select": {
       "smart_charging": {
         "name": "Smart charging",
         "state": {
-          "enable": "Enable",
-          "disable_1h": "Disable 1 hour",
-          "disable_3h": "Disable 3 hour",
-          "disable_until_charged": "Disable until charged"
+          "enable": "Enabled",
+          "disable_1h": "Disabled for 1 hour",
+          "disable_3h": "Disabled for 3 hours"
         }
       }
     }

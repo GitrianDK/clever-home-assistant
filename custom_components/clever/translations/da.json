@@ -1,4 +1,15 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opladningsstyring",
+        "description": "Read-only er standard. Aktivér kun dette for at oprette vælgeren til intelligent opladning og tillade de to tidsbegrænsede tilsidesættelser samt genaktivering.",
+        "data": {
+          "charging_control_enabled": "Aktivér opladningsstyring"
+        }
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
@@ -44,20 +55,13 @@
       "is_charging": { "name": "Oplader" },
       "live_stop_requested": { "name": "Stop anmodet" }
     },
-    "number": {
-      "power_required": { "name": "Ønsket energi" }
-    },
-    "time": {
-      "departure_time": { "name": "Afgangstidspunkt" }
-    },
     "select": {
       "smart_charging": {
-        "name": "Smart opladning",
+        "name": "Intelligent opladning",
         "state": {
-          "enable": "Aktivér",
-          "disable_1h": "Deaktiver 1 time",
-          "disable_3h": "Deaktiver 3 timer",
-          "disable_until_charged": "Deaktiver indtil fuldt opladet"
+          "enable": "Aktiveret",
+          "disable_1h": "Deaktiveret i 1 time",
+          "disable_3h": "Deaktiveret i 3 timer"
         }
       }
     }
