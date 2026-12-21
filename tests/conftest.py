@@ -52,11 +52,9 @@ def api(enable_custom_integrations):
         patch(f"{client}.async_get_charging_profiles", AsyncMock(return_value=[])),
         patch(f"{client}.async_get_active_transactions",
               AsyncMock(side_effect=lambda: state["live"])),
-        patch(f"{client}.async_timebox_boost", AsyncMock()) as timebox,
-        patch(f"{client}.async_unboost", AsyncMock()) as unboost,
         patch(f"{client}.async_ensure_token", AsyncMock()),
     ):
-        yield {"state": state, "timebox": timebox, "unboost": unboost}
+        yield {"state": state}
 
 
 @pytest.fixture
