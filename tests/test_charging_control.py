@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from custom_components.clever.api import CleverApiClient
-from custom_components.clever.const import CONF_CHARGING_CONTROL, DOMAIN
+from custom_components.clever.const import CONF_CHARGING_CONTROL
 from custom_components.clever.exceptions import CleverApiError
-from tests.conftest import entity_id
+from tests.conftest import entity_id, transactions
 
 
 @pytest.mark.asyncio
