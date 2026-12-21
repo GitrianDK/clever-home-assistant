@@ -2,13 +2,18 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+import habluetooth.util
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.clever.const import DOMAIN
 from custom_components.clever.models import CleverCharger
 
-pytest_plugins = "pytest_homeassistant_custom_component"
+# pytest-homeassistant 2026.12.3 still patches the old name in its Bluetooth
+# fixture. habluetooth renamed it to recover_adapter_with_result, so retain the
+# compatibility alias until the test plugin is updated.
+if not hasattr(habluetooth.util, "recover_adapter"):
+    habluetooth.util.recover_adapter = habluetooth.util.recover_adapter_with_result
 
 CHARGE_BOX = "CB1"
 INSTALLATION = {
@@ -47,11 +52,9 @@ def api(enable_custom_integrations):
         patch(f"{client}.async_get_charging_profiles", AsyncMock(return_value=[])),
         patch(f"{client}.async_get_active_transactions",
               AsyncMock(side_effect=lambda: state["live"])),
-        patch(f"{client}.async_timebox_boost", AsyncMock()) as timebox,
-        patch(f"{client}.async_unboost", AsyncMock()) as unboost,
         patch(f"{client}.async_ensure_token", AsyncMock()),
     ):
-        yield {"state": state, "timebox": timebox, "unboost": unboost}
+        yield {"state": state}
 
 
 @pytest.fixture

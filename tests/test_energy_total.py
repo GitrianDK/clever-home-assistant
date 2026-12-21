@@ -57,3 +57,25 @@ def test_round_trip():
     t = EnergyTotal(total_kwh=42.1, session="x", session_kwh=3.2)
     assert EnergyTotal.from_dict(t.as_dict()) == t
     assert EnergyTotal.from_dict({}) == EnergyTotal()
+
+
+def test_multiple_session_ids_are_deduplicated_and_persisted():
+    t = EnergyTotal()
+    assert t.update("one", 1.5)
+    assert t.update("two", 2.0)
+    assert not t.update("one", 1.5)
+    assert t.update("one", 2.25)
+    restored = EnergyTotal.from_dict(t.as_dict())
+    assert restored.total_kwh == 4.25
+    assert not restored.update("two", 2.0)
+    assert restored.update("two", 2.5)
+    assert restored.total_kwh == 4.75
+
+
+def test_baseline_tracks_session_without_counting_it():
+    t = EnergyTotal()
+    t.start_from("existing", 12.0)
+    assert t.total_kwh == 0
+    assert not t.update("existing", 12.0)
+    assert t.update("existing", 13.0)
+    assert t.total_kwh == 1.0

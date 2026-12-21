@@ -1,6 +1,7 @@
 """API client for Clever's private mobile-app backend and Firebase auth."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -45,6 +46,7 @@ class CleverApiClient:
         self._refresh_token = refresh_token
         self._id_token: str | None = None
         self._expires_at: float = 0.0
+        self._token_lock = asyncio.Lock()
 
     @property
     def refresh_token(self) -> str | None:
@@ -87,12 +89,27 @@ class CleverApiClient:
         self._expires_at = time.time() + int(data["expiresIn"])
 
     async def async_ensure_token(self) -> None:
-        """Make sure we have a valid, non-expired access token."""
+        """Make sure one refresh is shared by concurrent API calls."""
         if self._id_token and time.time() < self._expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
             return
-        await self._async_refresh_token()
+        async with self._token_lock:
+            if self._id_token and time.time() < self._expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
+                return
+            await self._async_refresh_token_unlocked()
 
     async def _async_refresh_token(self) -> None:
+        """Serialize forced refreshes used after an authorization failure."""
+        async with self._token_lock:
+            await self._async_refresh_token_unlocked()
+
+    async def _async_refresh_token_if_unchanged(self, rejected_token: str | None) -> None:
+        """Avoid repeated refreshes when concurrent requests reject the same token."""
+        async with self._token_lock:
+            if self._id_token != rejected_token:
+                return
+            await self._async_refresh_token_unlocked()
+
+    async def _async_refresh_token_unlocked(self) -> None:
         if not self._refresh_token:
             raise CleverAuthError("No refresh token available; login required")
 
@@ -139,15 +156,18 @@ class CleverApiClient:
     async def _async_request(
         self, method: str, path: str, retry_on_auth_error: bool = True, **kwargs: Any
     ) -> Any:
+        if method != "GET" or path not in {"/installations", "/chargingprofiles"}:
+            raise CleverApiError("Read-only integration: backend request blocked")
         await self.async_ensure_token()
         url = f"{API_BASE_URL}{path}"
         try:
+            request_token = self._id_token
             async with self._session.request(
                 method, url, headers=self._api_headers(), **kwargs
             ) as resp:
                 _LOGGER.debug("%s %s -> %s", method, path, resp.status)
                 if resp.status == 401 and retry_on_auth_error:
-                    await self._async_refresh_token()
+                    await self._async_refresh_token_if_unchanged(request_token)
                     return await self._async_request(
                         method, path, retry_on_auth_error=False, **kwargs
                     )
@@ -172,46 +192,6 @@ class CleverApiClient:
         """Fetch all charging profiles for this account."""
         data = await self._async_request("GET", "/chargingprofiles")
         return [ChargingProfile.from_api(item) for item in (data or {}).get("data", [])]
-
-    async def async_set_departure_time(self, profile_id: str, departure_time: str) -> None:
-        """Set the departure time (HH:MM, 5-minute increments) for a profile."""
-        await self._async_request(
-            "PUT",
-            f"/chargingprofiles/{profile_id}/departure-time",
-            json={"departureTime": departure_time},
-        )
-
-    async def async_set_power_required(self, profile_id: str, power_required_kwh: int) -> None:
-        """Set the desired charge energy (kWh) for a profile."""
-        await self._async_request(
-            "PUT",
-            f"/chargingprofiles/{profile_id}/power-required",
-            json={"powerRequired": power_required_kwh},
-        )
-
-    async def async_boost(self, charge_box_id: str, connector_id: int) -> None:
-        """Disable smart charging until fully charged."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/boost",
-        )
-
-    async def async_timebox_boost(
-        self, charge_box_id: str, connector_id: int, duration_minutes: int
-    ) -> None:
-        """Disable smart charging for a fixed duration."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/timebox-boost",
-            params={"durationInMinutes": duration_minutes},
-        )
-
-    async def async_unboost(self, charge_box_id: str, connector_id: int) -> None:
-        """Re-enable smart charging."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/unboost",
-        )
 
     def _firebase_uid(self) -> str | None:
         """Decode the Firebase user id from the current ID token (a JWT).
@@ -246,20 +226,30 @@ class CleverApiClient:
         url = f"{FIRESTORE_BASE_URL}/{FIRESTORE_ROOT_COLLECTION}/{uid}/active-transactions"
 
         async def _fetch() -> dict[str, Any]:
-            headers = {"Authorization": f"Bearer {self._id_token}"}
-            async with self._session.get(url, headers=headers) as resp:
-                if resp.status == 401:
-                    # Token expired between ensure_token and now - refresh once and retry.
-                    await self._async_refresh_token()
-                    retry_headers = {"Authorization": f"Bearer {self._id_token}"}
-                    async with self._session.get(url, headers=retry_headers) as retry:
-                        if retry.status != 200:
-                            raise CleverApiError(f"Firestore returned {retry.status}")
-                        return await retry.json(content_type=None)
-                if resp.status != 200:
-                    raise CleverApiError(f"Firestore returned {resp.status}")
-                return await resp.json(content_type=None)
-
+            documents: list[dict[str, Any]] = []
+            page_token: str | None = None
+            while True:
+                params: dict[str, Any] = {"pageSize": 1000}
+                if page_token:
+                    params["pageToken"] = page_token
+                request_token = self._id_token
+                headers = {"Authorization": f"Bearer {request_token}"}
+                async with self._session.get(url, headers=headers, params=params) as resp:
+                    if resp.status == 401:
+                        await self._async_refresh_token_if_unchanged(request_token)
+                        retry_headers = {"Authorization": f"Bearer {self._id_token}"}
+                        async with self._session.get(url, headers=retry_headers, params=params) as retry:
+                            if retry.status != 200:
+                                raise CleverApiError(f"Firestore returned {retry.status}")
+                            page = await retry.json(content_type=None)
+                    else:
+                        if resp.status != 200:
+                            raise CleverApiError(f"Firestore returned {resp.status}")
+                        page = await resp.json(content_type=None)
+                documents.extend(page.get("documents") or [])
+                page_token = page.get("nextPageToken")
+                if not page_token:
+                    return {"documents": documents}
         try:
             return await _fetch()
         except aiohttp.ClientError as err:

@@ -107,6 +107,14 @@ def _current_segment(segments: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 @dataclass
+class SessionEnergy:
+    """Stable energy snapshot for one Firestore charging transaction."""
+    session_id: str
+    charge_point_id: str | None
+    total_kwh: float
+
+
+@dataclass
 class LiveChargingStatus:
     """A snapshot of the currently active charging session, from Firestore."""
 
@@ -130,6 +138,7 @@ class LiveChargingStatus:
     schedule_segment_start: datetime | None
     schedule_segment_end: datetime | None
     captured_at: datetime
+    session_energy_records: list[SessionEnergy] | None = None
 
     @property
     def is_charging(self) -> bool:
@@ -224,6 +233,26 @@ def _parse_document(fields: dict[str, Any], captured_at: datetime) -> LiveChargi
     )
 
 
+def _session_energy_records(documents: list[dict[str, Any]]) -> list[SessionEnergy]:
+    """Return all energy records present in the authorized active-transactions feed."""
+    records: list[SessionEnergy] = []
+    for document in documents:
+        fields = _document_fields(document)
+        session_id = fields.get("sessionId")
+        if not isinstance(session_id, str) or not session_id:
+            name = document.get("name")
+            session_id = name.rsplit("/", 1)[-1] if isinstance(name, str) else None
+        if not session_id:
+            continue
+        consumed_wh = fields.get("consumedWh")
+        consumption = fields.get("consumption") or {}
+        kwh = consumed_wh / 1000 if isinstance(consumed_wh, (int, float)) else consumption.get("totalKwh")
+        if not isinstance(kwh, (int, float)) or kwh < 0:
+            continue
+        records.append(SessionEnergy(str(session_id), fields.get("chargePointId"), float(kwh)))
+    return records
+
+
 def parse_transactions_response(
     payload: dict[str, Any] | None, captured_at_fallback: datetime
 ) -> LiveChargingStatus | None:
@@ -239,7 +268,9 @@ def parse_transactions_response(
     if not fields:
         return None
     try:
-        return _parse_document(fields, captured_at_fallback)
+        status = _parse_document(fields, captured_at_fallback)
+        status.session_energy_records = _session_energy_records(documents)
+        return status
     except Exception:  # noqa: BLE001 - never let a parsing quirk break the coordinator
         _LOGGER.exception("Failed to parse Clever live charging status from Firestore")
         return None

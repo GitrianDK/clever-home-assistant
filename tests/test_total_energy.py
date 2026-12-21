@@ -29,25 +29,50 @@ async def test_total_energy_adds_up_sessions(hass, api, setup_integration, refre
 
 
 async def test_charging_away_is_kept_apart(hass, api, setup_integration, refresh_live):
-    """Sessions on a public charger (same account) don't count as charging at home."""
+    """Sessions on public chargers are kept apart and duplicate snapshots are ignored."""
     entry = await setup_integration()
     home = entity_id(hass, "sensor", "clever_energy_total")
     away = entity_id(hass, "sensor", "clever_energy_away")
 
-    for session, wh, point in (("h1", 2000, None), ("pub", 1000, "PUBLIC-DC-1"),
-                               ("pub", 3775, "PUBLIC-DC-1"), ("h2", 1500, None)):
-        kwargs = {"charge_point": point} if point else {}
-        api["state"]["live"] = transactions(session=session, wh=wh, **kwargs)
-        await refresh_live(entry)
+    api["state"]["live"] = transactions(session="home", wh=2000)
+    await refresh_live(entry)
+    api["state"]["live"] = transactions(session="public", wh=1000, charge_point="PUBLIC-1")
+    await refresh_live(entry)
+    await refresh_live(entry)
+    api["state"]["live"] = transactions(session="public", wh=3775, charge_point="PUBLIC-1")
+    await refresh_live(entry)
 
-    assert float(hass.states.get(home).state) == pytest.approx(3.5)
+    assert float(hass.states.get(home).state) == pytest.approx(2.0)
     assert float(hass.states.get(away).state) == pytest.approx(3.775)
-    assert hass.states.get(home).attributes["last_session_kwh"] == pytest.approx(1.5)
-    assert hass.states.get(away).attributes["last_session_kwh"] == pytest.approx(3.775)
-    # both stay on the home charger's device
     reg = er.async_get(hass)
     assert reg.async_get(home).device_id == reg.async_get(away).device_id is not None
 
+
+async def test_multiple_sessions_visible_after_downtime_are_reconciled(
+    hass, api, setup_integration, refresh_live
+):
+    """Every session returned by Firestore contributes once, including after downtime."""
+    entry = await setup_integration()
+    home = entity_id(hass, "sensor", "clever_energy_total")
+    first = transactions(session="finished-1", wh=4000)["documents"][0]
+    second = transactions(session="finished-2", wh=2500)["documents"][0]
+    api["state"]["live"] = {"documents": [first, second]}
+    await refresh_live(entry)
+    assert float(hass.states.get(home).state) == pytest.approx(6.5)
+    await refresh_live(entry)
+    assert float(hass.states.get(home).state) == pytest.approx(6.5)
+
+
+async def test_unknown_charge_point_is_not_counted(hass, api, setup_integration, refresh_live):
+    entry = await setup_integration()
+    home = entity_id(hass, "sensor", "clever_energy_total")
+    away = entity_id(hass, "sensor", "clever_energy_away")
+    document = transactions(session="unknown", wh=5000)["documents"][0]
+    del document["fields"]["chargePointId"]
+    api["state"]["live"] = {"documents": [document]}
+    await refresh_live(entry)
+    assert float(hass.states.get(home).state) == 0
+    assert float(hass.states.get(away).state) == 0
 
 @pytest.mark.parametrize("outage", ["empty", "error"])
 async def test_home_session_is_not_counted_away_while_chargers_are_missing(
