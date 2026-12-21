@@ -3,12 +3,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.clever.const import DOMAIN
 from custom_components.clever.models import CleverCharger
-
-pytest_plugins = "pytest_homeassistant_custom_component"
 
 CHARGE_BOX = "CB1"
 INSTALLATION = {
