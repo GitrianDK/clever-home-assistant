@@ -139,6 +139,8 @@ class CleverApiClient:
     async def _async_request(
         self, method: str, path: str, retry_on_auth_error: bool = True, **kwargs: Any
     ) -> Any:
+        if method != "GET" or path not in {"/installations", "/chargingprofiles"}:
+            raise CleverApiError("Read-only integration: backend request blocked")
         await self.async_ensure_token()
         url = f"{API_BASE_URL}{path}"
         try:
@@ -172,46 +174,6 @@ class CleverApiClient:
         """Fetch all charging profiles for this account."""
         data = await self._async_request("GET", "/chargingprofiles")
         return [ChargingProfile.from_api(item) for item in (data or {}).get("data", [])]
-
-    async def async_set_departure_time(self, profile_id: str, departure_time: str) -> None:
-        """Set the departure time (HH:MM, 5-minute increments) for a profile."""
-        await self._async_request(
-            "PUT",
-            f"/chargingprofiles/{profile_id}/departure-time",
-            json={"departureTime": departure_time},
-        )
-
-    async def async_set_power_required(self, profile_id: str, power_required_kwh: int) -> None:
-        """Set the desired charge energy (kWh) for a profile."""
-        await self._async_request(
-            "PUT",
-            f"/chargingprofiles/{profile_id}/power-required",
-            json={"powerRequired": power_required_kwh},
-        )
-
-    async def async_boost(self, charge_box_id: str, connector_id: int) -> None:
-        """Disable smart charging until fully charged."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/boost",
-        )
-
-    async def async_timebox_boost(
-        self, charge_box_id: str, connector_id: int, duration_minutes: int
-    ) -> None:
-        """Disable smart charging for a fixed duration."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/timebox-boost",
-            params={"durationInMinutes": duration_minutes},
-        )
-
-    async def async_unboost(self, charge_box_id: str, connector_id: int) -> None:
-        """Re-enable smart charging."""
-        await self._async_request(
-            "POST",
-            f"/smartcharging/chargePoints/{charge_box_id}/connectors/{connector_id}/unboost",
-        )
 
     def _firebase_uid(self) -> str | None:
         """Decode the Firebase user id from the current ID token (a JWT).
