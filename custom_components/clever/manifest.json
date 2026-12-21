@@ -3,7 +3,6 @@
   "name": "Clever",
   "categories": ["energy.ev_charging"],
   "codeowners": ["@GitrianDK"],
-  "codeowners": ["@GitrianDK"],
   "config_flow": true,
   "documentation": "https://github.com/GitrianDK/clever-home-assistant",
   "integration_type": "hub",
