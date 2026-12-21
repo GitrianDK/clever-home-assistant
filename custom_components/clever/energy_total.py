@@ -50,4 +50,9 @@ class EnergyTotal:
                      sessions={str(key): float(value) for key, value in sessions.items()})
         if "sessions" not in data and result.session is not None:
             result.sessions[result.session] = result.session_kwh
+        # Older releases stored pre-existing session high-water marks without
+        # adding them to total_kwh. On restore, their sum reveals the uncounted
+        # baseline. For ledgers created by current releases, the values already
+        # equal the total, so this is a no-op.
+        result.total_kwh = max(result.total_kwh, sum(result.sessions.values()))
         return result

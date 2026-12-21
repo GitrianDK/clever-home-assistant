@@ -79,3 +79,15 @@ def test_baseline_tracks_session_without_counting_it():
     assert not t.update("existing", 12.0)
     assert t.update("existing", 13.0)
     assert t.total_kwh == 1.0
+
+
+def test_restore_backfills_pre_upgrade_baselines():
+    legacy = EnergyTotal()
+    legacy.start_from("existing", 41.19)
+    legacy.update("new", 2.0)
+
+    restored = EnergyTotal.from_dict(legacy.as_dict())
+    assert restored.total_kwh == 43.19
+    assert not restored.update("existing", 41.19)
+    assert not restored.update("new", 2.0)
+    assert restored.total_kwh == 43.19
