@@ -26,9 +26,8 @@ class EnergyTotal:
             changed = True
         else:
             changed = False
-        if session == self.session or self.session is None:
-            self.session = session
-            self.session_kwh = max(self.session_kwh, float(session_kwh))
+        self.session = session
+        self.session_kwh = max(float(session_kwh), previous or 0.0)
         return changed
 
     def start_from(self, session: str | None, session_kwh: float | None) -> None:

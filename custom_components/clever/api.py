@@ -1,6 +1,7 @@
 """API client for Clever's private mobile-app backend and Firebase auth."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -45,6 +46,7 @@ class CleverApiClient:
         self._refresh_token = refresh_token
         self._id_token: str | None = None
         self._expires_at: float = 0.0
+        self._token_lock = asyncio.Lock()
 
     @property
     def refresh_token(self) -> str | None:
@@ -87,12 +89,20 @@ class CleverApiClient:
         self._expires_at = time.time() + int(data["expiresIn"])
 
     async def async_ensure_token(self) -> None:
-        """Make sure we have a valid, non-expired access token."""
+        """Make sure one refresh is shared by concurrent API calls."""
         if self._id_token and time.time() < self._expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
             return
-        await self._async_refresh_token()
+        async with self._token_lock:
+            if self._id_token and time.time() < self._expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
+                return
+            await self._async_refresh_token_unlocked()
 
     async def _async_refresh_token(self) -> None:
+        """Serialize forced refreshes used after an authorization failure."""
+        async with self._token_lock:
+            await self._async_refresh_token_unlocked()
+
+    async def _async_refresh_token_unlocked(self) -> None:
         if not self._refresh_token:
             raise CleverAuthError("No refresh token available; login required")
 

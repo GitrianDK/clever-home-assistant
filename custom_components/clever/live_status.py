@@ -138,7 +138,7 @@ class LiveChargingStatus:
     schedule_segment_start: datetime | None
     schedule_segment_end: datetime | None
     captured_at: datetime
-    session_energy_records: list[SessionEnergy]
+    session_energy_records: list[SessionEnergy] | None = None
 
     @property
     def is_charging(self) -> bool:
