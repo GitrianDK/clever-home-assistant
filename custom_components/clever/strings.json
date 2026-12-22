@@ -3,7 +3,7 @@
     "step": {
       "init": {
         "title": "Charging control",
-        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command.",
+        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command. After submitting, reload the Clever integration from its three-dot menu before the selector appears.",
         "data": {
           "charging_control_enabled": "Enable charging control"
         }

@@ -3,7 +3,7 @@
     "step": {
       "init": {
         "title": "Opladningsstyring",
-        "description": "Read-only er standard. Aktivér kun dette for at oprette vælgeren til intelligent opladning og tillade de to tidsbegrænsede tilsidesættelser samt genaktivering.",
+        "description": "Read-only er standard. Aktivér kun dette for at oprette vælgeren til intelligent opladning og tillade de to tidsbegrænsede tilsidesættelser samt genaktivering. Når du har indsendt indstillingen, skal du genindlæse Clever-integrationen fra menuen med de tre prikker, før vælgeren vises.",
         "data": {
           "charging_control_enabled": "Aktivér opladningsstyring"
         }
