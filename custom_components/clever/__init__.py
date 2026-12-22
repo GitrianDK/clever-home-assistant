@@ -14,6 +14,7 @@ from .live_status_coordinator import CleverLiveStatusCoordinator
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.SELECT,
+    Platform.SWITCH,
     Platform.SENSOR,
 ]
 

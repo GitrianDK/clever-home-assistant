@@ -3,7 +3,7 @@
     "step": {
       "init": {
         "title": "Charging control",
-        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command. After submitting, reload the Clever integration from its three-dot menu before the selector appears.",
+        "description": "Read-only is the default. Enable this only to add the smart-charging selector and allow the two timed overrides and re-enable command. After submitting, reload the Clever integration from its three-dot menu before the control entities appear.",
         "data": {
           "charging_control_enabled": "Enable charging control"
         }
@@ -37,25 +37,59 @@
   },
   "entity": {
     "sensor": {
-      "status": { "name": "Status" },
-      "last_seen": { "name": "Last seen" },
-      "model": { "name": "Model" },
-      "phase_count": { "name": "Phase count" },
-      "ampere": { "name": "Ampere" },
-      "live_data_updated_at": { "name": "Live data updated at" },
-      "live_charging_status": { "name": "Charging status" },
-      "live_energy_delivered": { "name": "Energy delivered" },
-      "live_estimated_finish_time": { "name": "Estimated finish time" },
-      "live_session_started_at": { "name": "Session started" },
-      "live_status_message": { "name": "Status message" },
-      "energy_away": { "name": "Total energy away" },
-      "energy_total": { "name": "Total energy" }
+      "status": {
+        "name": "Status"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "model": {
+        "name": "Model"
+      },
+      "phase_count": {
+        "name": "Phase count"
+      },
+      "ampere": {
+        "name": "Ampere"
+      },
+      "live_data_updated_at": {
+        "name": "Live data updated at"
+      },
+      "live_charging_status": {
+        "name": "Charging status"
+      },
+      "live_energy_delivered": {
+        "name": "Energy delivered"
+      },
+      "live_estimated_finish_time": {
+        "name": "Estimated finish time"
+      },
+      "live_session_started_at": {
+        "name": "Session started"
+      },
+      "live_status_message": {
+        "name": "Status message"
+      },
+      "energy_away": {
+        "name": "Total energy away"
+      },
+      "energy_total": {
+        "name": "Total energy"
+      }
     },
     "binary_sensor": {
-      "online": { "name": "Online" },
-      "is_charging": { "name": "Is charging" },
-      "live_stop_requested": { "name": "Stop requested" },
-      "home_session": { "name": "Active home charger session" }
+      "online": {
+        "name": "Online"
+      },
+      "is_charging": {
+        "name": "Is charging"
+      },
+      "live_stop_requested": {
+        "name": "Stop requested"
+      },
+      "home_session": {
+        "name": "Active home charger session"
+      }
     },
     "select": {
       "smart_charging": {
@@ -65,6 +99,11 @@
           "disable_1h": "Disabled for 1 hour",
           "disable_3h": "Disabled for 3 hours"
         }
+      }
+    },
+    "switch": {
+      "automatic_charging": {
+        "name": "Automatic charging control"
       }
     }
   }
