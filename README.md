@@ -54,6 +54,12 @@ Ved aktivt tilvalg af opladningsstyring tilføjes `select.smart_charging` med va
 **Aktivér**, **Deaktivér i 1 time** og **Deaktivér i 3 timer**. Der findes ingen
 funktion til at deaktivere intelligent opladning indtil bilen er fuldt opladet.
 
+When the Home Assistant framework package is installed, an additional
+`switch.automatic_charging` entity appears on the charger device. It only toggles
+the package's `input_boolean.clever_automatic_charging_enabled`; it does not send a
+command to Clever. The integration's **Charging control** option remains a separate
+permission gate for commands from `select.smart_charging`.
+
 Når du aktiverer opladningsstyring under Clever-integrationens indstillinger, skal
 integrationen genindlæses, før vælgeren vises. Gå til **Indstillinger → Enheder og
 tjenester → Integrationer → Clever**, åbn menuen **⋮**, og vælg **Genindlæs**.

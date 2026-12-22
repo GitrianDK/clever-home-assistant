@@ -3,7 +3,7 @@
     "step": {
       "init": {
         "title": "Opladningsstyring",
-        "description": "Read-only er standard. Aktivér kun dette for at oprette vælgeren til intelligent opladning og tillade de to tidsbegrænsede tilsidesættelser samt genaktivering. Når du har indsendt indstillingen, skal du genindlæse Clever-integrationen fra menuen med de tre prikker, før vælgeren vises.",
+        "description": "Read-only er standard. Aktivér kun dette for at oprette vælgeren til intelligent opladning og tillade de to tidsbegrænsede tilsidesættelser samt genaktivering. Når du har indsendt indstillingen, skal du genindlæse Clever-integrationen fra menuen med de tre prikker, før styringsentiteterne vises.",
         "data": {
           "charging_control_enabled": "Aktivér opladningsstyring"
         }
@@ -37,25 +37,59 @@
   },
   "entity": {
     "sensor": {
-      "status": { "name": "Status" },
-      "last_seen": { "name": "Sidst set" },
-      "model": { "name": "Model" },
-      "phase_count": { "name": "Faseantal" },
-      "ampere": { "name": "Ampere" },
-      "live_data_updated_at": { "name": "Live data opdateret" },
-      "live_charging_status": { "name": "Opladningsstatus" },
-      "live_energy_delivered": { "name": "Leveret energi" },
-      "live_estimated_finish_time": { "name": "Estimeret sluttidspunkt" },
-      "live_session_started_at": { "name": "Session startet" },
-      "live_status_message": { "name": "Statusbesked" },
-      "energy_away": { "name": "Energi ladet ude" },
-      "energy_total": { "name": "Energi i alt" }
+      "status": {
+        "name": "Status"
+      },
+      "last_seen": {
+        "name": "Sidst set"
+      },
+      "model": {
+        "name": "Model"
+      },
+      "phase_count": {
+        "name": "Faseantal"
+      },
+      "ampere": {
+        "name": "Ampere"
+      },
+      "live_data_updated_at": {
+        "name": "Live data opdateret"
+      },
+      "live_charging_status": {
+        "name": "Opladningsstatus"
+      },
+      "live_energy_delivered": {
+        "name": "Leveret energi"
+      },
+      "live_estimated_finish_time": {
+        "name": "Estimeret sluttidspunkt"
+      },
+      "live_session_started_at": {
+        "name": "Session startet"
+      },
+      "live_status_message": {
+        "name": "Statusbesked"
+      },
+      "energy_away": {
+        "name": "Energi ladet ude"
+      },
+      "energy_total": {
+        "name": "Energi i alt"
+      }
     },
     "binary_sensor": {
-      "online": { "name": "Online" },
-      "is_charging": { "name": "Oplader" },
-      "live_stop_requested": { "name": "Stop anmodet" },
-      "home_session": { "name": "Aktiv session på hjemmelader" }
+      "online": {
+        "name": "Online"
+      },
+      "is_charging": {
+        "name": "Oplader"
+      },
+      "live_stop_requested": {
+        "name": "Stop anmodet"
+      },
+      "home_session": {
+        "name": "Aktiv session på hjemmelader"
+      }
     },
     "select": {
       "smart_charging": {
@@ -65,6 +99,11 @@
           "disable_1h": "Deaktiveret i 1 time",
           "disable_3h": "Deaktiveret i 3 timer"
         }
+      }
+    },
+    "switch": {
+      "automatic_charging": {
+        "name": "Automatisk opladningsstyring"
       }
     }
   }
