@@ -54,6 +54,13 @@ Ved aktivt tilvalg af opladningsstyring tilføjes `select.smart_charging` med va
 **Aktivér**, **Deaktivér i 1 time** og **Deaktivér i 3 timer**. Der findes ingen
 funktion til at deaktivere intelligent opladning indtil bilen er fuldt opladet.
 
+Når du aktiverer opladningsstyring under Clever-integrationens indstillinger, skal
+integrationen genindlæses, før vælgeren vises. Gå til **Indstillinger → Enheder og
+tjenester → Integrationer → Clever**, åbn menuen **⋮**, og vælg **Genindlæs**.
+Vælgeren vises derefter på ladeboksens enhedsside. Aktivering og genindlæsning
+sender ingen styringskommando; en kommando sendes først, når du vælger en handling
+i vælgeren.
+
 Energientiteterne kan bruges i Home Assistants Energi-panel. Summerne gemmes ved
 genstart og tæller sessioner, som fortsat findes i Clevers `active-transactions`
 Firestore-samling. Clevers historik og opbevaringsperiode er ikke dokumenteret; data,
