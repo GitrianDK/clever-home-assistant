@@ -120,7 +120,10 @@ class CleverLiveStatusEntity(CoordinatorEntity[CleverLiveStatusCoordinator]):
         if hasattr(registry, "async_get_device_by_identifier"):
             # async_get_device is deprecated (breaks in HA 2027.8): identifiers are
             # only unique within a config entry now
-            identifier = next(iter(device_info["identifiers"]))
+            identifiers = getattr(device_info, "identifiers", None)
+            if identifiers is None:  # Older Home Assistant uses a dictionary-like DeviceInfo.
+                identifiers = device_info["identifiers"]
+            identifier = next(iter(identifiers))
             device = registry.async_get_device_by_identifier(
                 identifier, self.registry_entry.config_entry_id
             )
